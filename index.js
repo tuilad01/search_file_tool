@@ -3,9 +3,15 @@
 const fs = require("fs");
 const path = require("path");
 
+const readLine = require("readline");
+readLine.emitKeypressEvents(process.stdin);
+process.stdin.setRawMode(true);
+
+let files = [];
+let input = "";
+
 async function main() {
   let total = 0;
-  let files = [];
   const args = process.argv.slice(2);
   const argsMap = new Map();
   // parsing arguments
@@ -60,20 +66,39 @@ async function main() {
   }
 
   console.log(files.length, "files.length");
+  process.stdin.on("keypress", (_, key) => {
+    if (key.name === "return") {
+      process.exit();
+    }
 
-  if (argsMap.has("file")) {
-      const result = [];
-      for (const file of files) {
-        if (file.includes(argsMap.get("file"))) {
-          result.push(file);
-        }
-      }
-      console.log("found files", result);
-      console.log("total", result.length);
-
-  }
+    if (key.name === "backspace") {
+      input = input.slice(0, -1);
+    } else if (key.sequence && key.sequence.length === 1) {
+      input += key.sequence;
+    }
+    searchFile(input);
+  });
 }
 
 (async () => {
   await main();
 })();
+
+function searchFile(name) {
+  const result = [];
+  if (name) {
+    for (const file of files) {
+      if (file.includes(name)) {
+        result.push(file);
+      }
+    }
+  }
+  render(result, input);
+}
+
+function render(files, input) {
+  console.clear();
+  console.log("Found total", files.length);
+  console.log("\x1b[33m", files.join("\n"), "\x1b[0m");
+  console.log(input);
+}
